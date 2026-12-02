@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreCourseRequest;
+use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,10 +51,9 @@ class CourseController extends Controller
         return view('courses.create', ['difficulties' => Course::DIFFICULTIES]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreCourseRequest $request): RedirectResponse
     {
-        $validated = $request->validate($this->rules());
-        $course = Course::create($validated);
+        $course = Course::create($request->validated());
 
         return redirect()
             ->route('courses.show', $course)
@@ -72,9 +73,9 @@ class CourseController extends Controller
         ]);
     }
 
-    public function update(Request $request, Course $course): RedirectResponse
+    public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
     {
-        $course->update($request->validate($this->rules()));
+        $course->update($request->validated());
 
         return redirect()
             ->route('courses.show', $course)
@@ -90,15 +91,4 @@ class CourseController extends Controller
             ->with('success', 'Course deleted successfully.');
     }
 
-    private function rules(): array
-    {
-        return [
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string', 'max:2000'],
-            'duration' => ['required', 'integer', 'min:1', 'max:520'],
-            'fee' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-            'difficulty' => ['required', Rule::in(Course::DIFFICULTIES)],
-            'is_active' => ['required', 'boolean'],
-        ];
-    }
 }
