@@ -55,9 +55,7 @@ class CourseController extends Controller
     {
         $course = Course::create($request->validated());
 
-        return redirect()
-            ->route('courses.show', $course)
-            ->with('success', 'Course created successfully.');
+        return redirect()->route('courses.show', $course)->with('success', 'Course created successfully.');
     }
 
     public function show(Course $course): View
@@ -67,28 +65,20 @@ class CourseController extends Controller
 
     public function edit(Course $course): View
     {
-        return view('courses.edit', [
-            'course' => $course,
-            'difficulties' => Course::DIFFICULTIES,
-        ]);
+        return view('courses.edit', ['course' => $course, 'difficulties' => Course::DIFFICULTIES]);
     }
 
     public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
     {
         $course->update($request->validated());
 
-        return redirect()
-            ->route('courses.show', $course)
-            ->with('success', 'Course updated successfully.');
+        return redirect()->route('courses.show', $course)->with('success', 'Course updated successfully.');
     }
 
     public function destroy(Course $course): RedirectResponse
     {
         $course->delete();
 
-        return redirect()
-            ->route('courses.index')
-            ->with('success', 'Course deleted successfully.');
+        return redirect()->route('courses.index')->with('success', 'Course deleted successfully.');
     }
-
 }
