@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -21,7 +22,11 @@ class CourseController extends Controller
         ]);
         $search = trim($filters['search'] ?? '');
 
-        $courses = Course::query()
+        $courseQuery = $request->user()->role === 'admin'
+            ? Course::query()
+            : $request->user()->courses();
+
+        $courses = $courseQuery
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")
@@ -53,23 +58,29 @@ class CourseController extends Controller
 
     public function store(StoreCourseRequest $request): RedirectResponse
     {
-        $course = Course::create($request->validated());
+        $course = $request->user()->courses()->create($request->validated());
 
         return redirect()->route('courses.show', $course)->with('success', 'Course created successfully.');
     }
 
     public function show(Course $course): View
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.show', compact('course'));
     }
 
     public function edit(Course $course): View
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.edit', ['course' => $course, 'difficulties' => Course::DIFFICULTIES]);
     }
 
     public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
     {
+        Gate::authorize('manage-course', $course);
+
         $course->update($request->validated());
 
         return redirect()->route('courses.show', $course)->with('success', 'Course updated successfully.');
@@ -77,6 +88,8 @@ class CourseController extends Controller
 
     public function destroy(Course $course): RedirectResponse
     {
+        Gate::authorize('manage-course', $course);
+
         $course->delete();
 
         return redirect()->route('courses.index')->with('success', 'Course deleted successfully.');

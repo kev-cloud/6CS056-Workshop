@@ -3,12 +3,22 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CourseCrudTest extends TestCase
 {
     use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
+    }
 
     public function test_course_can_be_created_viewed_updated_and_deleted(): void
     {
@@ -41,13 +51,13 @@ class CourseCrudTest extends TestCase
 
     public function test_course_filters_can_be_combined_and_invalid_difficulty_is_rejected(): void
     {
-        Course::create($this->courseData(['name' => 'Active Web', 'difficulty' => 'Easy']));
-        Course::create($this->courseData([
+        $this->user->courses()->create($this->courseData(['name' => 'Active Web', 'difficulty' => 'Easy']));
+        $this->user->courses()->create($this->courseData([
             'name' => 'Archived Web',
             'difficulty' => 'Easy',
             'is_active' => '0',
         ]));
-        Course::create($this->courseData(['name' => 'Active Design', 'difficulty' => 'Hard']));
+        $this->user->courses()->create($this->courseData(['name' => 'Active Design', 'difficulty' => 'Hard']));
 
         $this->get(route('courses.index'))
             ->assertOk()

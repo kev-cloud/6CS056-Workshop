@@ -10,13 +10,23 @@
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <a class="brand" href="{{ route('students.index') }}">
+            <a class="brand" href="{{ auth()->check() ? route('students.index') : route('login') }}">
                 <span class="brand-mark" aria-hidden="true">T</span>
                 <span>Training Institute</span>
             </a>
             <nav class="main-nav" aria-label="Main navigation">
-                <a href="{{ route('students.index') }}" @class(['active' => request()->routeIs('students.*')])>Students</a>
-                <a href="{{ route('courses.index') }}" @class(['active' => request()->routeIs('courses.*')])>Courses</a>
+                @auth
+                    <a href="{{ route('students.index') }}" @class(['active' => request()->routeIs('students.*')])>Students</a>
+                    <a href="{{ route('courses.index') }}" @class(['active' => request()->routeIs('courses.*')])>Courses</a>
+                    <span>{{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="button-link" type="submit">Log out</button>
+                    </form>
+                @else
+                    <a href="{{ route('register') }}" @class(['active' => request()->routeIs('register')])>Register</a>
+                    <a href="{{ route('login') }}" @class(['active' => request()->routeIs('login')])>Login</a>
+                @endauth
             </nav>
         </div>
     </header>
