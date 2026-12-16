@@ -92,6 +92,35 @@ class CourseCrudTest extends TestCase
         $this->assertDatabaseCount('courses', 0);
     }
 
+    public function test_course_search_is_server_side_and_scoped_to_the_user(): void
+    {
+        $this->user->courses()->create($this->courseData(['name' => 'Laravel Basics']));
+
+        $otherUser = User::factory()->create();
+        $otherUser->courses()->create($this->courseData(['name' => 'Laravel Advanced']));
+
+        $this->getJson(route('courses.search', ['search' => 'Laravel']))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonFragment(['name' => 'Laravel Basics'])
+            ->assertJsonMissing(['name' => 'Laravel Advanced']);
+    }
+
+    public function test_admin_course_search_can_find_all_courses(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin);
+
+        $firstUser = User::factory()->create();
+        $secondUser = User::factory()->create();
+        $firstUser->courses()->create($this->courseData(['name' => 'Laravel Basics']));
+        $secondUser->courses()->create($this->courseData(['name' => 'Laravel Advanced']));
+
+        $this->getJson(route('courses.search', ['search' => 'Laravel']))
+            ->assertOk()
+            ->assertJsonCount(2);
+    }
+
     private function courseData(array $overrides = []): array
     {
         return array_merge([

@@ -13,17 +13,13 @@
     </div>
 
     <section class="panel">
-        <form class="filter-form" method="GET" action="{{ route('students.index') }}">
+        <div class="filter-form">
             <div class="field search-field">
                 <label for="student-search">Search students</label>
-                <input id="student-search" name="search" type="search" value="{{ $search }}"
-                    placeholder="Name or email" autocomplete="off">
+                <input id="student-search" name="search" type="search"
+                    placeholder="Name, email or phone" autocomplete="off">
             </div>
-            <button class="button button-secondary" type="submit">Search</button>
-            @if ($search !== '')
-                <a class="text-link" href="{{ route('students.index') }}">Clear</a>
-            @endif
-        </form>
+        </div>
 
         <div class="table-wrap">
             <table>
@@ -36,39 +32,137 @@
                         <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
-                <tbody>
-                    @forelse ($students as $student)
-                        <tr>
-                            <td>
-                                <a class="table-primary-link" href="{{ route('students.show', $student) }}">{{ $student->name }}</a>
-                                <span class="table-secondary">ID {{ $student->id }}</span>
-                            </td>
-                            <td>{{ $student->email }}</td>
-                            <td>{{ $student->phone }}</td>
-                            <td>{{ $student->date_of_birth?->format('M j, Y') ?? '—' }}</td>
-                            <td class="actions">
-                                <a class="text-link" href="{{ route('students.show', $student) }}">View</a>
-                                <a class="text-link" href="{{ route('students.edit', $student) }}">Edit</a>
-                                <form method="POST" action="{{ route('students.destroy', $student) }}"
-                                    onsubmit="return confirm('Delete this student? This action cannot be undone.')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="button-link danger-link" type="submit">Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="empty-state" colspan="5">
-                                <strong>{{ $search !== '' ? 'No matching students' : 'No students yet' }}</strong>
-                                <span>{{ $search !== '' ? 'Try another name or email address.' : 'Add your first student to get started.' }}</span>
-                            </td>
-                        </tr>
-                    @endforelse
+                <tbody id="student-table-body">
+                    <tr>
+                        <td class="empty-state" colspan="5">Loading students...</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
 
-        @include('partials.pagination', ['paginator' => $students])
+        <div class="pagination" id="student-pagination">
+            <span id="student-page">Page 1</span>
+            <div class="pagination-controls">
+                <button class="button button-secondary" type="button" id="student-previous" disabled>Previous</button>
+                <button class="button button-secondary" type="button" id="student-next">Next</button>
+            </div>
+        </div>
     </section>
+
+    <script>
+        let currentStudentPage = 1;
+        let lastStudentPage = 1;
+        let studentController = null;
+        let studentSearchTimeout;
+
+        function escapeStudentHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            })[character]);
+        }
+
+        function renderStudents(data) {
+            if (data.students.length === 0) {
+                return '<tr><td class="empty-state" colspan="5"><strong>No students found.</strong></td></tr>';
+            }
+
+            return data.students.map(student => {
+                const birthDate = student.date_of_birth
+                    ? new Date(`${student.date_of_birth}T00:00:00`).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                    })
+                    : '—';
+
+                return `
+                    <tr>
+                        <td>
+                            <a class="table-primary-link" href="/students/${student.id}">${escapeStudentHtml(student.name)}</a>
+                            <span class="table-secondary">ID ${student.id}</span>
+                        </td>
+                        <td>${escapeStudentHtml(student.email)}</td>
+                        <td>${escapeStudentHtml(student.phone)}</td>
+                        <td>${birthDate}</td>
+                        <td class="actions">
+                            <a class="text-link" href="/students/${student.id}">View</a>
+                            <a class="text-link" href="/students/${student.id}/edit">Edit</a>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateStudentPagination(currentPage, lastPage) {
+            document.querySelector('#student-previous').disabled = currentPage === 1;
+            document.querySelector('#student-next').disabled = currentPage === lastPage;
+            document.querySelector('#student-page').textContent = `Page ${currentPage}`;
+        }
+
+        async function loadStudents(page = 1) {
+            if (studentController) {
+                studentController.abort();
+            }
+            studentController = new AbortController();
+
+            const search = document.querySelector('#student-search').value.trim();
+            const params = new URLSearchParams({
+                search,
+                page: String(page)
+            });
+
+            try {
+                const response = await fetch(`{{ route('students.data') }}?${params}`, {
+                    signal: studentController.signal,
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Request failed (${response.status})`);
+                }
+
+                const data = await response.json();
+                document.querySelector('#student-table-body').innerHTML = renderStudents(data);
+                currentStudentPage = data.current_page;
+                lastStudentPage = data.last_page;
+                updateStudentPagination(currentStudentPage, lastStudentPage);
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
+
+                document.querySelector('#student-table-body').innerHTML =
+                    '<tr><td class="empty-state" colspan="5"><strong>Unable to load students.</strong><span>Please try again.</span></td></tr>';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            loadStudents(1);
+        });
+
+        document.querySelector('#student-next').addEventListener('click', function () {
+            if (currentStudentPage < lastStudentPage) {
+                loadStudents(currentStudentPage + 1);
+            }
+        });
+
+        document.querySelector('#student-previous').addEventListener('click', function () {
+            if (currentStudentPage > 1) {
+                loadStudents(currentStudentPage - 1);
+            }
+        });
+
+        document.querySelector('#student-search').addEventListener('input', function () {
+            clearTimeout(studentSearchTimeout);
+            studentSearchTimeout = setTimeout(() => {
+                loadStudents(1);
+            }, 300);
+        });
+    </script>
 @endsection
