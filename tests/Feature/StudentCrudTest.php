@@ -100,19 +100,25 @@ class StudentCrudTest extends TestCase
         ]);
     }
 
-    public function test_student_search_and_pagination_preserve_the_search_term(): void
+    public function test_student_page_loads_without_students_and_data_endpoint_searches_and_paginates(): void
     {
         Student::factory()->count(11)->create(['name' => 'Searchable Learner']);
 
-        $this->get(route('students.index', ['search' => 'Searchable']))
+        $this->get(route('students.index'))
             ->assertOk()
-            ->assertSee('Searchable Learner')
-            ->assertSee('Page 1 of 2')
-            ->assertSee('search=Searchable');
+            ->assertDontSee('Searchable Learner')
+            ->assertSee('student-table-body');
 
-        $this->get(route('students.index', ['search' => 'Searchable', 'page' => 2]))
+        $firstPage = $this->getJson(route('students.data', ['search' => 'Searchable', 'page' => 1]))
             ->assertOk()
-            ->assertSee('Page 2 of 2')
-            ->assertSee('search=Searchable');
+            ->assertJsonCount(10, 'students')
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonPath('last_page', 2);
+
+        $secondPage = $this->getJson(route('students.data', ['search' => 'Searchable', 'page' => 2]))
+            ->assertOk()
+            ->assertJsonCount(1, 'students')
+            ->assertJsonPath('current_page', 2)
+            ->assertJsonPath('last_page', 2);
     }
 }

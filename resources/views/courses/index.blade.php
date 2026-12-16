@@ -17,7 +17,7 @@
             <div class="field search-field">
                 <label for="course-search">Search courses</label>
                 <input id="course-search" name="search" type="search" value="{{ $search }}"
-                    placeholder="Name or description" autocomplete="off">
+                    placeholder="Search by course name..." autocomplete="off">
             </div>
             <div class="field filter-field">
                 <label for="difficulty">Difficulty</label>
@@ -54,7 +54,7 @@
                         <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="course-results">
                     @forelse ($courses as $course)
                         <tr>
                             <td>
@@ -90,4 +90,91 @@
 
         @include('partials.pagination', ['paginator' => $courses])
     </section>
+
+    <script>
+        const searchInput = document.querySelector('#course-search');
+        const courseResults = document.querySelector('#course-results');
+        let courseSearchTimeout;
+        let courseController = null;
+
+        async function searchCourses(search) {
+            if (courseController) {
+                courseController.abort();
+            }
+            courseController = new AbortController();
+
+            const params = new URLSearchParams({
+                search: search
+            });
+
+            try {
+                const response = await fetch(`{{ route('courses.search') }}?${params}`, {
+                    signal: courseController.signal,
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Search failed (${response.status})`);
+                }
+
+                const courses = await response.json();
+                courseResults.innerHTML = courses.length
+                    ? courses.map(buildCourseRow).join('')
+                    : '<tr><td class="empty-state" colspan="6"><strong>No courses found.</strong></td></tr>';
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
+
+                courseResults.innerHTML = '<tr><td class="empty-state" colspan="6"><strong>Unable to load courses.</strong><span>Please try again.</span></td></tr>';
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            })[character]);
+        }
+
+        function buildCourseRow(course) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const status = course.is_active ? 'Active' : 'Inactive';
+            const statusClass = course.is_active ? 'status-active' : 'status-inactive';
+
+            return `
+                <tr>
+                    <td>
+                        <a class="table-primary-link" href="/courses/${course.id}">${escapeHtml(course.name)}</a>
+                        <span class="table-secondary">${escapeHtml(course.description).slice(0, 70)}</span>
+                    </td>
+                    <td>${escapeHtml(course.duration)} ${course.duration === 1 ? 'week' : 'weeks'}</td>
+                    <td>Rs. ${Number(course.fee).toFixed(2)}</td>
+                    <td><span class="badge">${escapeHtml(course.difficulty)}</span></td>
+                    <td><span class="status ${statusClass}">${status}</span></td>
+                    <td class="actions">
+                        <a class="text-link" href="/courses/${course.id}">View</a>
+                        <a class="text-link" href="/courses/${course.id}/edit">Edit</a>
+                        <form method="POST" action="/courses/${course.id}" onsubmit="return confirm('Delete this course? This action cannot be undone.')">
+                            <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}">
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button class="button-link danger-link" type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            `;
+        }
+
+        searchInput.addEventListener('input', function () {
+            clearTimeout(courseSearchTimeout);
+            courseSearchTimeout = setTimeout(() => {
+                searchCourses(this.value);
+            }, 300);
+        });
+    </script>
 @endsection
