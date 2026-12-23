@@ -3,84 +3,101 @@
 @section('title', 'Courses')
 
 @section('content')
-    <div class="page-heading">
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-            <p class="eyebrow">Learning</p>
-            <h1>Courses</h1>
-            <p class="muted">Manage the institute's course catalogue and availability.</p>
+            <p class="text-sm font-semibold uppercase tracking-wide text-blue-600">Learning</p>
+            <h1 class="mt-2 text-2xl font-bold text-gray-900 sm:text-3xl">Courses</h1>
+            <p class="mt-2 text-sm text-gray-600">Manage the institute's course catalogue and availability.</p>
         </div>
-        <a class="button button-primary" href="{{ route('courses.create') }}">Add course</a>
+        <a class="inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 sm:w-auto" href="{{ route('courses.create') }}">
+            Add course
+        </a>
     </div>
 
-    <section class="panel">
-        <form class="filter-form" method="GET" action="{{ route('courses.index') }}">
-            <div class="field search-field">
-                <label for="course-search">Search courses</label>
+    <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <form class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 lg:items-end" method="GET" action="{{ route('courses.index') }}">
+            <div class="md:col-span-2 lg:col-span-1">
+                <label for="course-search" class="mb-1 block text-sm font-medium text-gray-700">Search courses</label>
                 <input id="course-search" name="search" type="search" value="{{ $search }}"
-                    placeholder="Search by course name..." autocomplete="off">
+                    placeholder="Search by course name..." autocomplete="off"
+                    class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
             </div>
-            <div class="field filter-field">
-                <label for="difficulty">Difficulty</label>
-                <select id="difficulty" name="difficulty">
+            <div>
+                <label for="difficulty" class="mb-1 block text-sm font-medium text-gray-700">Difficulty</label>
+                <select id="difficulty" name="difficulty"
+                    class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     <option value="">All levels</option>
                     @foreach ($difficulties as $level)
                         <option value="{{ $level }}" @selected($difficulty === $level)>{{ $level }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="field filter-field">
-                <label for="active">Availability</label>
-                <select id="active" name="active">
+            <div>
+                <label for="active" class="mb-1 block text-sm font-medium text-gray-700">Availability</label>
+                <select id="active" name="active"
+                    class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     <option value="">All courses</option>
                     <option value="1" @selected($active === '1')>Active</option>
                     <option value="0" @selected($active === '0')>Inactive</option>
                 </select>
             </div>
-            <button class="button button-secondary" type="submit">Apply filters</button>
-            @if ($search !== '' || $difficulty !== '' || $active !== '')
-                <a class="text-link" href="{{ route('courses.index') }}">Clear</a>
-            @endif
+            <div class="flex flex-col gap-3 sm:flex-row md:col-span-2 lg:col-span-1">
+                <button class="inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 sm:w-auto" type="submit">Apply filters</button>
+                @if ($search !== '' || $difficulty !== '' || $active !== '')
+                    <a class="inline-flex items-center justify-center px-1 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:underline" href="{{ route('courses.index') }}">Clear</a>
+                @endif
+            </div>
         </form>
 
-        <div class="table-wrap">
-            <table>
-                <thead>
+        <div class="mt-6 overflow-x-auto rounded-lg border border-gray-200">
+            <table class="min-w-[760px] w-full divide-y divide-gray-200 text-left text-sm">
+                <thead class="bg-gray-50">
                     <tr>
-                        <th scope="col">Course</th>
-                        <th scope="col">Duration</th>
-                        <th scope="col">Fee</th>
-                        <th scope="col">Difficulty</th>
-                        <th scope="col">Status</th>
-                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        <th scope="col" class="px-4 py-3 font-semibold text-gray-700">Course</th>
+                        <th scope="col" class="px-4 py-3 font-semibold text-gray-700">Duration</th>
+                        <th scope="col" class="px-4 py-3 font-semibold text-gray-700">Fee</th>
+                        <th scope="col" class="px-4 py-3 font-semibold text-gray-700">Difficulty</th>
+                        <th scope="col" class="px-4 py-3 font-semibold text-gray-700">Status</th>
+                        <th scope="col" class="px-4 py-3 font-semibold text-gray-700"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
-                <tbody id="course-results">
+                <tbody id="course-results" class="divide-y divide-gray-200 bg-white">
                     @forelse ($courses as $course)
-                        <tr>
-                            <td>
-                                <a class="table-primary-link" href="{{ route('courses.show', $course) }}">{{ $course->name }}</a>
-                                <span class="table-secondary">{{ \Illuminate\Support\Str::limit($course->description, 70) }}</span>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-4 align-top">
+                                <a class="font-medium text-blue-600 hover:text-blue-700 hover:underline" href="{{ route('courses.show', $course) }}">{{ $course->name }}</a>
+                                <p class="mt-1 max-w-xs text-xs text-gray-500 sm:max-w-sm">{{ \Illuminate\Support\Str::limit($course->description, 70) }}</p>
                             </td>
-                            <td>{{ $course->duration }} {{ \Illuminate\Support\Str::plural('week', $course->duration) }}</td>
-                            <td>{{ number_format((float) $course->fee, 2) }}</td>
-                            <td><span class="badge">{{ $course->difficulty }}</span></td>
-                            <td><span @class(['status', 'status-active' => $course->is_active, 'status-inactive' => ! $course->is_active])>{{ $course->is_active ? 'Active' : 'Inactive' }}</span></td>
-                            <td class="actions">
-                                <a class="text-link" href="{{ route('courses.show', $course) }}">View</a>
-                                <a class="text-link" href="{{ route('courses.edit', $course) }}">Edit</a>
-                                <form method="POST" action="{{ route('courses.destroy', $course) }}"
-                                    onsubmit="return confirm('Delete this course? This action cannot be undone.')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="button-link danger-link" type="submit">Delete</button>
-                                </form>
+                            <td class="whitespace-nowrap px-4 py-4 align-top text-gray-700">{{ $course->duration }} {{ \Illuminate\Support\Str::plural('week', $course->duration) }}</td>
+                            <td class="whitespace-nowrap px-4 py-4 align-top text-gray-700">{{ number_format((float) $course->fee, 2) }}</td>
+                            <td class="px-4 py-4 align-top">
+                                <span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">{{ $course->difficulty }}</span>
+                            </td>
+                            <td class="px-4 py-4 align-top">
+                                <span @class([
+                                    'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
+                                    'bg-green-50 text-green-700 ring-green-200' => $course->is_active,
+                                    'bg-gray-100 text-gray-700 ring-gray-300' => ! $course->is_active,
+                                ])>{{ $course->is_active ? 'Active' : 'Inactive' }}</span>
+                            </td>
+                            <td class="px-4 py-4 align-top">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <a class="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline" href="{{ route('courses.show', $course) }}">View</a>
+                                    <a class="text-sm font-medium text-gray-700 hover:text-gray-900 hover:underline" href="{{ route('courses.edit', $course) }}">Edit</a>
+                                    <form method="POST" action="{{ route('courses.destroy', $course) }}"
+                                        onsubmit="return confirm('Delete this course? This action cannot be undone.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="cursor-pointer text-sm font-medium text-red-600 hover:text-red-700 hover:underline" type="submit">Delete</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td class="empty-state" colspan="6">
-                                <strong>{{ $search !== '' || $difficulty !== '' || $active !== '' ? 'No matching courses' : 'No courses yet' }}</strong>
-                                <span>{{ $search !== '' || $difficulty !== '' || $active !== '' ? 'Try changing or clearing the filters.' : 'Add your first course to get started.' }}</span>
+                            <td class="px-4 py-10 text-center text-sm text-gray-600" colspan="6">
+                                <p class="font-semibold text-gray-900">{{ $search !== '' || $difficulty !== '' || $active !== '' ? 'No matching courses' : 'No courses yet' }}</p>
+                                <p class="mt-1">{{ $search !== '' || $difficulty !== '' || $active !== '' ? 'Try changing or clearing the filters.' : 'Add your first course to get started.' }}</p>
                             </td>
                         </tr>
                     @endforelse
@@ -122,13 +139,13 @@
                 const courses = await response.json();
                 courseResults.innerHTML = courses.length
                     ? courses.map(buildCourseRow).join('')
-                    : '<tr><td class="empty-state" colspan="6"><strong>No courses found.</strong></td></tr>';
+                    : '<tr><td class="px-4 py-10 text-center text-sm text-gray-600" colspan="6"><p class="font-semibold text-gray-900">No courses found.</p></td></tr>';
             } catch (error) {
                 if (error.name === 'AbortError') {
                     return;
                 }
 
-                courseResults.innerHTML = '<tr><td class="empty-state" colspan="6"><strong>Unable to load courses.</strong><span>Please try again.</span></td></tr>';
+                courseResults.innerHTML = '<tr><td class="px-4 py-10 text-center text-sm text-gray-600" colspan="6"><p class="font-semibold text-gray-900">Unable to load courses.</p><p class="mt-1">Please try again.</p></td></tr>';
             }
         }
 
@@ -145,26 +162,34 @@
         function buildCourseRow(course) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             const status = course.is_active ? 'Active' : 'Inactive';
-            const statusClass = course.is_active ? 'status-active' : 'status-inactive';
+            const statusClass = course.is_active
+                ? 'bg-green-50 text-green-700 ring-green-200'
+                : 'bg-gray-100 text-gray-700 ring-gray-300';
 
             return `
-                <tr>
-                    <td>
-                        <a class="table-primary-link" href="/courses/${course.id}">${escapeHtml(course.name)}</a>
-                        <span class="table-secondary">${escapeHtml(course.description).slice(0, 70)}</span>
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-4 align-top">
+                        <a class="font-medium text-blue-600 hover:text-blue-700 hover:underline" href="/courses/${course.id}">${escapeHtml(course.name)}</a>
+                        <p class="mt-1 max-w-xs text-xs text-gray-500 sm:max-w-sm">${escapeHtml(course.description).slice(0, 70)}</p>
                     </td>
-                    <td>${escapeHtml(course.duration)} ${course.duration === 1 ? 'week' : 'weeks'}</td>
-                    <td>Rs. ${Number(course.fee).toFixed(2)}</td>
-                    <td><span class="badge">${escapeHtml(course.difficulty)}</span></td>
-                    <td><span class="status ${statusClass}">${status}</span></td>
-                    <td class="actions">
-                        <a class="text-link" href="/courses/${course.id}">View</a>
-                        <a class="text-link" href="/courses/${course.id}/edit">Edit</a>
-                        <form method="POST" action="/courses/${course.id}" onsubmit="return confirm('Delete this course? This action cannot be undone.')">
-                            <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}">
-                            <input type="hidden" name="_method" value="DELETE">
-                            <button class="button-link danger-link" type="submit">Delete</button>
-                        </form>
+                    <td class="whitespace-nowrap px-4 py-4 align-top text-gray-700">${escapeHtml(course.duration)} ${course.duration === 1 ? 'week' : 'weeks'}</td>
+                    <td class="whitespace-nowrap px-4 py-4 align-top text-gray-700">${Number(course.fee).toFixed(2)}</td>
+                    <td class="px-4 py-4 align-top">
+                        <span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">${escapeHtml(course.difficulty)}</span>
+                    </td>
+                    <td class="px-4 py-4 align-top">
+                        <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusClass}">${status}</span>
+                    </td>
+                    <td class="px-4 py-4 align-top">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <a class="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline" href="/courses/${course.id}">View</a>
+                            <a class="text-sm font-medium text-gray-700 hover:text-gray-900 hover:underline" href="/courses/${course.id}/edit">Edit</a>
+                            <form method="POST" action="/courses/${course.id}" onsubmit="return confirm('Delete this course? This action cannot be undone.')">
+                                <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}">
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button class="cursor-pointer text-sm font-medium text-red-600 hover:text-red-700 hover:underline" type="submit">Delete</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
             `;
