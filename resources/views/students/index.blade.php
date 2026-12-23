@@ -55,6 +55,7 @@
         let lastStudentPage = 1;
         let studentController = null;
         let studentSearchTimeout;
+        const studentsBaseUrl = @json(url('/students'));
 
         function escapeStudentHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -83,7 +84,7 @@
                 return `
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-4 align-top">
-                            <a class="font-medium text-blue-600 hover:text-blue-700 hover:underline" href="/students/${student.id}">${escapeStudentHtml(student.name)}</a>
+                            <a class="font-medium text-blue-600 hover:text-blue-700 hover:underline" href="${studentsBaseUrl}/${student.id}">${escapeStudentHtml(student.name)}</a>
                             <p class="mt-1 text-xs text-gray-500">ID ${student.id}</p>
                         </td>
                         <td class="px-4 py-4 align-top text-gray-700">${escapeStudentHtml(student.email)}</td>
@@ -91,8 +92,8 @@
                         <td class="whitespace-nowrap px-4 py-4 align-top text-gray-700">${birthDate}</td>
                         <td class="px-4 py-4 align-top">
                             <div class="flex flex-wrap items-center gap-3">
-                                <a class="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline" href="/students/${student.id}">View</a>
-                                <a class="text-sm font-medium text-gray-700 hover:text-gray-900 hover:underline" href="/students/${student.id}/edit">Edit</a>
+                                <a class="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline" href="${studentsBaseUrl}/${student.id}">View</a>
+                                <a class="text-sm font-medium text-gray-700 hover:text-gray-900 hover:underline" href="${studentsBaseUrl}/${student.id}/edit">Edit</a>
                             </div>
                         </td>
                     </tr>
